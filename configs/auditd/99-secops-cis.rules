@@ -1,0 +1,48 @@
+# =============================================================================
+# /etc/audit/rules.d/99-secops-cis.rules
+# CIS Linux Benchmark Auditd Ruleset (64-bit x86_64)
+# Load: sudo augenrules --load
+# =============================================================================
+
+# Remove previous rules and increase backlog buffer for busy production hosts
+-D
+-b 8192
+-f 1
+
+# --- 1. Identity & Group Modifications (ISO 27001 A.8.15) ---
+-w /etc/group -p wa -k identity
+-w /etc/passwd -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/security/opasswd -p wa -k identity
+
+# --- 2. Privilege Escalation & Sudoers ---
+-w /etc/sudoers -p wa -k scope
+-w /etc/sudoers.d/ -p wa -k scope
+-a always,exit -F arch=b64 -C euid!=uid -F auid!=unset -S execve -k user_emulation
+
+# --- 3. SSH, PAM & Scheduled Tasks Tampering ---
+-w /etc/ssh/sshd_config -p wa -k sshd_config
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd_config
+-w /etc/pam.d/ -p wa -k pam_config
+-w /etc/crontab -p wa -k cron_tamper
+-w /etc/cron.d/ -p wa -k cron_tamper
+
+# --- 4. SELinux / Mandatory Access Control Policy Changes ---
+-w /etc/selinux/ -p wa -k MAC_policy
+-w /usr/share/selinux/ -p wa -k MAC_policy
+
+# --- 5. Kernel Module Loading / Unloading ---
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -F auid>=1000 -F auid!=unset -k kernel_modules
+
+# --- 6. Unauthorized File Access Attempts ---
+-a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access_denied
+-a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EPERM -F auid>=1000 -F auid!=unset -k access_denied
+
+# --- 7. System Time & Network Environment Changes ---
+-a always,exit -F arch=b64 -S adjtimex,settimeofday -k time_change
+-w /etc/localtime -p wa -k time_change
+-w /etc/hosts -p wa -k system_locale
+
+# Make audit configuration immutable until reboot (uncomment once validated)
+# -e 2
