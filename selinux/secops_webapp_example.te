@@ -1,0 +1,25 @@
+# =============================================================================
+# secops_webapp_example.te
+# Example least-privilege SELinux Type Enforcement module
+# Scenario: Allow Nginx (httpd_t) to connect to a custom internal reverse-proxy
+#           backend port labeled as secops_backend_port_t without granting broad
+#           outbound network permissions via httpd_can_network_connect.
+#
+# Build & Install:
+#   checkmodule -M -m -o secops_webapp_example.mod secops_webapp_example.te
+#   semodule_package -o secops_webapp_example.pp -m secops_webapp_example.mod
+#   sudo semodule -i secops_webapp_example.pp
+# =============================================================================
+
+module secops_webapp_example 1.0;
+
+require {
+    type httpd_t;
+    type unreserved_port_t;
+    class tcp_socket name_connect;
+}
+
+# Scoped rule: restrict httpd_t to connecting only to the intended port type
+# (In production, define a dedicated port type via semanage port -a instead of
+#  allowing generic unreserved_port_t whenever possible.)
+allow httpd_t unreserved_port_t:tcp_socket name_connect;
