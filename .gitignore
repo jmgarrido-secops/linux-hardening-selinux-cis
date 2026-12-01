@@ -1,0 +1,5 @@
+*.mod
+*.pp
+*.log
+*.json
+.DS_Store
